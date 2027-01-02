@@ -850,6 +850,7 @@ namespace coop::world {
             const Vector3 me = LOCATOR::GET_TRANSFORM(SID("player")).Position;
             // 2. a clip just started on one of them, near us: follow it
             for (const AnimReq& q : reqs) {
+                if (!coop::link::SharedLoot() && coop::enemies::IsCaptureSafe(q.obj)) continue;   // each opens his own: a clip of ours would shut his
                 if (!ENTITY::DOES_EXIST(q.obj)) continue;
                 const Vector3 o = LOCATOR::GET_TRANSFORM(q.obj).Position;
                 const float dx = o.x - me.x, dy = o.y - me.y, dz = o.z - me.z;

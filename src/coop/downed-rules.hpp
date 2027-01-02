@@ -42,12 +42,12 @@ namespace coop::downed {
     constexpr bool Struggle(uint64_t flags) { return (flags & 2) && !(flags & 0x08000010); }
     constexpr float kPullRange = 2.0f, kPullHeight = 1.0f, kPullAgain = 1.2f;                       // the one who pulls
     constexpr float kPullHard = 0.25f, kPullStunTry = 0.6f, kPullBlock = 1.5f, kPullStun = 3.0f;    // the one who was held
-    // (dx, dy, dz) = we minus the enemy, forward = (sin yaw, cos yaw): behind him and looking at him. NaN = no
+    // (dx, dy, dz) = we minus the enemy, forward = (sin yaw, cos yaw): behind him or beside him, our body turned towards him (70 degrees: the clip turns us the rest). NaN = no
     inline bool CanPull(float dx, float dy, float dz, float foeYaw, float myYaw)
     {
         const float r = std::sqrt(dx * dx + dz * dz);
-        return r <= kPullRange && std::fabs(dy) <= kPullHeight && std::sin(foeYaw) * dx + std::cos(foeYaw) * dz <= 0.0f
-            && std::sin(myYaw) * dx + std::cos(myYaw) * dz <= -0.7f * r;
+        return r <= kPullRange && std::fabs(dy) <= kPullHeight && std::sin(foeYaw) * dx + std::cos(foeYaw) * dz <= 0.34f * r
+            && std::sin(myYaw) * dx + std::cos(myYaw) * dz <= -0.34f * r;
     }
     // the game's own rescue: as near and as straight behind him as its companions have to be (1.6 m, 55 degrees)
     inline bool CanSave(float dx, float dz, float foeYaw)

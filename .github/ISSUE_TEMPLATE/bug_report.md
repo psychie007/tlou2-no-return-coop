@@ -9,7 +9,7 @@ about: Something went wrong in a co-op session
 
 **Who saw it**: host / joined player / both
 
-**Mod version** (first line of the log, for example "PNR 1.0 build 10"):
+**Mod version** (first line of the log, for example "PNR 1.0 build 15"):
 
 **Mode and moment**: Assault / Hunted / Holdout / Capture / boss / Hideout / lobby / loading
 

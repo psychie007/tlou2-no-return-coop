@@ -3,13 +3,26 @@
 Psychies No Return Co-op is a modified version of TLOU2 Campaign Co-op M3.77 (1 December 2026) by cheese123113, which
 is based on Twelve Weeks by Kellie. Modified by Psych since 2 December 2026.
 
+## 1.0 build 15 (January 2027)
+
+The second public release, after build 10. Builds 11 to 14 were never offered as a download; their changes are listed
+below and are all in here. It does not connect to build 10: both players need this build. It has been tested outside the
+game, but two people have not played it together yet.
+
+Fixes from the third two-player session:
+
+- The button to pull an enemy off your partner works from more places: also from beside the enemy, and without facing it
+  exactly. The name tag of a grabbed partner says when you can help.
+- Name tags and the partner arrow no longer show over black screens, the results and the pause menu.
+- Holdout: your partner's companion is only outlined when yours is.
+- Capture without Shared Loot: your safe no longer snaps shut when your partner opens theirs.
+- The GO bar no longer covers the game's own title at the start of a fight.
+- A menu opened by the host just as a countdown ends no longer delays the joined player's wave.
+- After a lost connection, the upgrades of your partner's guns show again.
+
 ## 1.0 build 14 (December 2026)
 
-**Source only so far.** The download on the releases page is still build 10. Build 14 has been tested outside the game, but
-two people have not played it together yet.
-
-Both players need this build. Builds 11, 12 and 13 were never released; their changes are in here. Fixes from the second
-two-player session and a check of the whole mod:
+Never offered as a download. Fixes from the second two-player session and a check of the whole mod:
 
 - Enemy waves no longer come in right next to the joined player.
 - As soon as one player has won the fight, neither player can be hurt any more.
@@ -37,7 +50,7 @@ two-player session and a check of the whole mod:
 
 ## 1.0 build 13 (December 2026)
 
-Both players need this build.
+Never offered as a download.
 
 New:
 
@@ -60,7 +73,7 @@ Fixes, most of them from the first two-player session with the released version 
 
 ## 1.0 (December 2026)
 
-First public release.
+First public release (build 10).
 
 - Two-player co-op for No Return: Assault, Hunted, Holdout, Capture and the boss encounters.
 - MULTIPLAYER page in the main menu with a Steam lobby and Steam invites. No port forwarding.

@@ -47,7 +47,7 @@ PLAY
   to help you up. If your time runs out or you are both down, you are dead. A deadly fall, drowning, running out of
   time with the time limit card, or an enemy's deadly grab while you are on your feet kills at once. If either
   player dies, the run ends for both.
-- An enemy holds your partner and they are still fighting it off: step behind that enemy, look at it and press the
+- An enemy holds your partner and they are still fighting it off: step behind or beside it, face it and press the
   interact button to pull it off. The enemy is stunned for a moment, not dead. It does not work on bloaters, brutes,
   the Rat King, or once the grab has turned deadly.
 - In a MULTIPLAYER run the game keeps running when you switch to another window, also when you play alone. Open the
@@ -80,8 +80,8 @@ SETTINGS
 Open tlou2-coop.ini in Notepad. Every line is explained there. Changes count from the next game start.
 
 KNOWN LIMITS
-- This is an early release. The newest parts (downed and revive, the shared encounter result, parts of the enemy
-  sync) were tested mostly outside the game and have had only two sessions with two players so far. Expect bugs, and
+- This is an early release. The newest parts (downed and revive, pulling an enemy off your partner, parts of the enemy
+  sync) were tested mostly outside the game and have had only a few sessions with two players so far. Expect bugs, and
   please send both logs.
 - Two players. Standard No Return runs only: no custom run, no custom difficulty, no daily run, not the story.
 - MULTIPLAYER always starts a new run. A run can't be continued together another day.

@@ -7,5 +7,5 @@ namespace coop::version {
     inline constexpr const char* kPsyName = "PNR 1.0";
     // Compared when a friend enters the lobby, and in the first line of the log. Raise the number when a DLL is handed out
     // under a name that was used before: an old and a new one played together and nothing said so.
-    inline constexpr const char* kPsyBuild = "PNR 1.0 build 14";
+    inline constexpr const char* kPsyBuild = "PNR 1.0 build 15";
 }

@@ -73,10 +73,15 @@ static void PullHimOff()
     for (float turn = -3.0f; turn < 3.2f; turn += 0.5f) {                                             // the enemy at 0 looks along `turn`, we stand 1 m behind him
         const float s = std::sin(turn), c = std::cos(turn);
         CHECK(CanPull(-s, 0.0f, -c, turn, turn) && CanPull(-s, 0.0f, -c, turn, turn + 0.7f) && CanPull(-s, 0.9f, -c, turn, turn - 0.7f));
+        CHECK(CanPull(-s, 0.0f, -c, turn, turn + 1.2f) && CanPull(-s, 0.0f, -c, turn, turn - 1.2f));      // 69 degrees past him
         CHECK(!CanPull(s, 0.0f, c, turn, turn + kPi));                                               // in front of him
-        CHECK(!CanPull(-s, 0.0f, -c, turn, turn + kPi) && !CanPull(-s, 0.0f, -c, turn, turn + 0.9f)); // not looking at him
+        CHECK(!CanPull(-s, 0.0f, -c, turn, turn + kPi) && !CanPull(-s, 0.0f, -c, turn, turn + 1.25f)); // not looking at him
         CHECK(!CanPull(-2.1f * s, 0.0f, -2.1f * c, turn, turn) && CanPull(-1.9f * s, 0.0f, -1.9f * c, turn, turn));
         CHECK(!CanPull(-s, 1.1f, -c, turn, turn) && !CanPull(-s, -1.1f, -c, turn, turn));
+        for (const float side : { -1.0f, 1.0f }) {                                                    // beside him, and 15 and 25 degrees ahead of that
+            const auto at = [&](float off) { const float a = turn + 3.1415927f + side * off; return CanPull(std::sin(a), 0.0f, std::cos(a), turn, a + 3.1415927f); };
+            CHECK(at(1.57f) && at(1.83f) && !at(2.01f));
+        }
         CHECK(CanSave(-1.5f * s, -1.5f * c, turn) && !CanSave(-1.7f * s, -1.7f * c, turn) && !CanSave(s, c, turn));
         for (const float side : { -1.0f, 1.0f }) {                                                    // 50 and 60 degrees off straight behind
             CHECK(CanSave(-std::sin(turn + side * 0.87f), -std::cos(turn + side * 0.87f), turn) && !CanSave(-std::sin(turn + side * 1.05f), -std::cos(turn + side * 1.05f), turn));

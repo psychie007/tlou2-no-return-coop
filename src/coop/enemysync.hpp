@@ -119,5 +119,6 @@ namespace coop::enemies {
     // The game's own rescue the partner's PC has ready for the grab on him: its row in downed::anim::kSaves + 1, 0 = none. ap = its anchor (x, y, z,
     // yaw); runs = it has begun there (game thread)
     uint32_t SaveOffer(float (&ap)[4], bool& runs);
+    bool IsCaptureSafe(StringId64 obj);                    // one of the four safes of CAPTURE
     bool JustPulledOff();                                  // the partner has just ended the grab on us, our player is still leaving it
 }

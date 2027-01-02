@@ -157,18 +157,39 @@ namespace coop::downed {
             anim::TickDown(dt, g_victim.Held(g_partner) ? g_partner.s.progress / 100.0f : 0.0f);
         }
 
-        // he is in a grab he can still win and we stand behind that enemy: one press pulls it off him
+        // one log line per grab of his: how near we came, how we stood then (degrees: 0 = straight behind, 0 = looking at it), and what kept the button away
+        struct Near { StringId64 foe = 0; float r = 0.0f, height = 0.0f, behind = 0.0f, face = 0.0f, secs = 0.0f, busy = 0.0f, shown = 0.0f; bool pressed = false; };
+        Near g_near;
+        void EndNear()
+        {
+            if (g_near.foe)
+                TO1_LOG("[pull] he was held for %.1f s by %016llX: nearest %.1f m (height %.1f, %.0f deg off behind it, %.0f deg off looking at it), we were busy %.1f s, button %.1f s, pressed %d\n",
+                    g_near.secs, static_cast<unsigned long long>(g_near.foe), g_near.r, g_near.height, g_near.behind, g_near.face, g_near.busy, g_near.shown, g_near.pressed ? 1 : 0);
+            g_near = {};
+        }
+
+        // he is in a grab he can still win and we stand behind or beside that enemy: one press pulls it off him
         void TickPull(float dt, bool canAct)
         {
             g_pullWait = (std::max)(0.0f, g_pullWait - dt);
             g_canPull = 0;
-            const StringId64 foe = canAct && !g_motion && g_pullWait <= 0.0f && !anim::Busy() ? coop::enemies::PullTarget() : 0;
+            const StringId64 foe = coop::enemies::PullTarget();
+            if (foe != g_near.foe) EndNear();
             if (!foe) return;
             const Transform e = LOCATOR::GET_TRANSFORM(foe), me = LOCATOR::GET_TRANSFORM(kPlayer);
             const auto yaw = [](const Transform& t) { return anim::YawOf(t.Rotation.x, t.Rotation.y, t.Rotation.z, t.Rotation.w); };
             const float dx = me.Position.x - e.Position.x, dz = me.Position.z - e.Position.z;
-            if (!CanPull(dx, me.Position.y - e.Position.y, dz, yaw(e), yaw(me))) return;
+            const float dy = me.Position.y - e.Position.y, r = std::sqrt(dx * dx + dz * dz);
+            if (!g_near.foe || r < g_near.r) {
+                const auto off = [&](float y) { return r > 0.01f ? std::acos(std::clamp(-(std::sin(y) * dx + std::cos(y) * dz) / r, -1.0f, 1.0f)) * 57.3f : 0.0f; };
+                g_near.foe = foe; g_near.r = r; g_near.height = dy; g_near.behind = off(yaw(e)); g_near.face = off(yaw(me));
+            }
+            g_near.secs += dt;
+            if (!canAct || g_motion || g_pullWait > 0.0f || anim::Busy()) { g_near.busy += dt; return; }
+            if (!CanPull(dx, dy, dz, yaw(e), yaw(me))) return;
+            g_near.shown += dt;
             if (!ui::PullPressed()) { g_canPull = foe; return; }
+            g_near.pressed = true;
             float left = 0.0f;
             const uint32_t save = anim::Pull(foe, CanSave(dx, dz, yaw(e)), left);
             coop::enemies::AskPull(foe, save, left);

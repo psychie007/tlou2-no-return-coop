@@ -1349,7 +1349,7 @@ namespace coop {
             const float hold = down ? downed::PartnerRevive() : 0.0f;   // down: the bar is his time left, or our hold in white
             const float frac = hold > 0.0f ? hold : down ? downed::PartnerShare() : hp / 255.0f;
             char pct[24];   // "REVIVING 100% (60s)"
-            if (down || grabbed) snprintf(pct, sizeof pct, "%s", down ? down : "GRABBED!");
+            if (down || grabbed) snprintf(pct, sizeof pct, "%s", down ? down : downed::SelfState() == downed::State::Up && coop::enemies::PullTarget() ? "GRABBED! PULL IT OFF" : "GRABBED!");
             else snprintf(pct, sizeof pct, "%d%%", (std::max)(1, (hp * 100 + 127) / 255));
             const uint32_t pctColor = (down || grabbed || hp < 64) ? _rgb(255, 80, 80) : _rgb(235, 235, 235);   // red under 25 %
             const vec2 t = DebugDrawCommon::GetTextWidthHeight(pct, fsz);
@@ -2183,7 +2183,6 @@ namespace coop {
         // the simulation delta. The frame loop, the overlay, and this tick
         // (channel 2 uses GetTickCount64) keep running.
         coop::barrier::Machine g_barrier;
-        uint64_t g_barrierGoUntil = 0;
         bool g_barrierFrozen = false;
 
         // shared pause. The partner's pause state (NEVT_COOP_PAUSE); while it holds, our clock is held with the barrier's
@@ -2223,7 +2222,6 @@ namespace coop {
             s_aloneEnc = false;
             const bool live = g_barrier.state != coop::barrier::State::Idle || g_barrier.freezeActive || g_barrier.epoch != 0;
             g_barrier.ResetSession();
-            g_barrierGoUntil = 0;
             g_pp = {};
             g_localPause = {};
             ApplyBarrierClock();
@@ -2248,7 +2246,6 @@ namespace coop {
                 if (prev != 0 && (g_barrier.epoch != 0 || g_barrier.state != coop::barrier::State::Idle || g_barrier.freezeActive)) {
                     const bool wasWaiting = g_barrier.state != coop::barrier::State::Idle || g_barrier.freezeActive;
                     g_barrier.ResetSession();
-                    g_barrierGoUntil = 0;
                     coop::enemies::SetEncounterEpoch(0);
                     if (!pid && wasWaiting)
                         TO1_LOG("[start-line] no partner - not waiting\n");
@@ -2281,13 +2278,11 @@ namespace coop {
             if (!partner || !PartnerInRun()) {
                 if (!inRunWorld || haveTask) s_aloneEnc = inRunWorld && !atHub;
                 if (g_barrier.OnReturnToHub()) {
-                    g_barrierGoUntil = 0;
                     TO1_LOG("[start-line] no partner - not waiting\n");
                 }
             } else if (!inRunWorld || atHub) {
                 s_aloneEnc = false;
                 if (g_barrier.OnReturnToHub()) {
-                    g_barrierGoUntil = 0;
                     if (linkUp) coop::link::SendEncReady(g_barrier.epoch, 0, true);
                     TO1_LOG("[start-line] encounter over\n");
                 }
@@ -2326,10 +2321,7 @@ namespace coop {
             if (step.failOpen)
                 TO1_LOG("[start-line] WARNING: the partner did not arrive in %llu ms - going on without waiting\n",
                     static_cast<unsigned long long>(now - g_barrier.waitingSinceMs));
-            if (step.go) {
-                g_barrierGoUntil = now + 1500;
-                if (!step.failOpen) TO1_LOG("[start-line] both are in the encounter - GO\n");
-            }
+            if (step.go && !step.failOpen) TO1_LOG("[start-line] both are in the encounter - GO\n");
         }
 
         // Sample local intent before applying either hold. The menu can open
@@ -2592,11 +2584,8 @@ namespace coop {
 
         void DrawBarrierBanner()
         {
-            const uint64_t now = GetTickCount64();
             const char* line = nullptr;
-            if (now < g_barrierGoUntil)
-                line = "*** GO ***";
-            else if (g_barrier.state == coop::barrier::State::WaitingForPeer)
+            if (g_barrier.state == coop::barrier::State::WaitingForPeer)
                 line = "Loading encounter - waiting for partner...";
             else if (g_barrier.state == coop::barrier::State::HoldingHeadStart)
                 line = "Partner ready - preparing wave (0.8s)...";
@@ -2669,6 +2658,9 @@ namespace coop {
             DebugDrawCommon::DrawTextPrintV(640.f * vs - u.x * 0.5f, 540.f, 0.5f, _rgb(235, 235, 235), "%s", sub);
         }
 
+        // our pause menu, the results or a black screen: no names over them (a missing native is NaN: not black)
+        bool NamesCovered() { return InNoReturn() && (g_localPause.menu || ScoreScreenPose() || floatFromUint64(DC::Call<"get-black-fade">()) > 0.9f); }
+
         // Psychies: the lobby lives on the MULTIPLAYER page, so the status line only shows while a
         // co-op session is running in game (partner and ping), plus short in-game messages. The
         // menus show nothing. overlay=0 hides it all. The Hideout vote line and the
@@ -2678,7 +2670,7 @@ namespace coop {
         void DrawOverlay(float dt)
         {
             if (!g_boardPage) {
-                DrawNameTags();
+                if (!NamesCovered()) DrawNameTags();
                 DrawRevivePrompt();
                 DrawDownedBanner();
             }
@@ -2950,6 +2942,9 @@ namespace coop {
             static uint64_t s_lastModsLook = 0;
             static uint8_t s_lastMods[kCoopWeaponModBytes] = {};
             static bool s_wasConn = false;
+            static uint64_t s_modsRoute = 0;               // a link replaced within one frame: the partner has forgotten our upgrades
+            const auto route = net::session::ConnectionGeneration();
+            if (s_modsRoute != route) { s_modsRoute = route; s_wasConn = false; }
             const bool conn = net::session::IsConnected() && FramePlayerExists();
             if (!conn) {
                 s_wasConn = false;
@@ -4715,10 +4710,10 @@ namespace coop {
             static uint8_t s_mods[kCoopHolsterMax * 2][kCoopWeaponModBytes] = {};
             static int s_modsEvict = 0;
             static uint16_t s_modsSeq = 0;
-            if (!connected) { s_n = -1; memset(s_modsId, 0, sizeof s_modsId); return; }
+            if (!connected) { s_n = -1; memset(s_modsId, 0, sizeof s_modsId); s_modsEvict = 0; return; }
             static uint64_t modsRoute = 0;
             const auto route = net::session::ConnectionGeneration();
-            if (modsRoute != route) { modsRoute = route; s_n = -1; memset(s_modsId, 0, sizeof s_modsId); }
+            if (modsRoute != route) { modsRoute = route; s_n = -1; memset(s_modsId, 0, sizeof s_modsId); s_modsEvict = 0; }
             static uintptr_t s_held = 0;
             const uintptr_t held = net::engine::GetPlayerWeapon(NetPlayers::LocalPtr());
             const bool swapped = held != s_held;

@@ -15,17 +15,13 @@ of Us" is a trademark of its owner. You need your own copy of the game on Steam.
 
 Most of the code was written with AI coding tools
 
-> The source here is **build 14**. The download on the releases page is still **build 10**: it does not have the grab
-> rescue or the newest fixes yet. Two people have not played build 14 together so far. What is new:
-> [CHANGELOG.md](CHANGELOG.md).
-
 ## What you get
 
 - Assault, Hunted, Holdout, Capture and the boss encounters, for two players.
 - The same run on both PCs: you pick the encounter cards together, and waves, timers and supply drops match.
 - Shared enemies: they see, hear and attack both of you, and hits, kills and executions show on both screens.
 - Downed and revive: a killing hit puts you on the ground, and your partner can help you up.
-- An enemy has grabbed your partner? Pull it off them from behind.
+- An enemy has grabbed your partner? Pull it off them from behind or from the side.
 - A lobby in the main menu with Steam invites. No port forwarding.
 - Options: Shared Hideout, Shared Loot, Co-op Difficulty (Normal, Harder, Hardest) and Downed (off, 20 to 60 seconds).
 

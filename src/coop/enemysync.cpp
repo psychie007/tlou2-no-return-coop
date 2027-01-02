@@ -2604,7 +2604,7 @@ namespace coop::enemies {
             WaveClockEscape(m, g_wcRx.phase, mine.phase, true, "client");
             if (mine.phase == 1) {
                 const bool timerUi = (DC::Call<"gui2-widget-exists?">(kWcTimer) & 1) != 0;
-                const bool hostPaused = (g_wcRx.flags & 1) != 0;
+                const bool hostPaused = (g_wcRx.flags & 1) != 0 && g_wcRx.secs >= 0;   // his count is over: a menu opened now must not hold ours
                 // either player's bench / menu pauses both counts (the host folds our edge in), one budget (the host's)
                 const bool want = coop::WaveClockClientPause(localWant, hostPaused, (g_wcRx.flags & kWcFlagWant) != 0, g_wcRx.budget, g_clock - g_wcLocalOffAt);
                 if (m->pause && g_wcRx.phase == 1 && want != ((mine.flags & 1) != 0)) {
@@ -3422,7 +3422,7 @@ namespace coop::enemies {
                 s.lastAt = g_clock;
                 if (g_clock - s.at < 2.5f) return false;
                 static int s_logs = 0;
-                if (++s_logs <= 600)
+                if (++s_logs <= 2000)
                     TO1_LOG("[stand] %016llX now runs on %s: %.1f m/s before, longest stand %.2f s from %.2f s on, skill %016llX state %016llX%s\n",
                         static_cast<unsigned long long>(s.npc), s.here ? "this PC" : "the other PC", s.speed, s.longest, s.from,
                         static_cast<unsigned long long>(s.skill), static_cast<unsigned long long>(s.state), s.held ? ", held by the partner's grab" : "");
@@ -3918,6 +3918,7 @@ namespace coop::enemies {
         g_eeDecided = true;
     }
 
+    bool IsCaptureSafe(StringId64 obj) { return SgSiteOf(obj) >= 0; }
     bool EncounterDecided() { return g_eeDecided.load(std::memory_order_relaxed); }
 
     bool HoldoutBuddyDead()                                // for the mutual wipe (coop.cpp TickNoReturnDeath)
@@ -6173,7 +6174,10 @@ namespace coop::enemies {
                     g_rbSid.store(g_remoteBuddyCopySid, std::memory_order_relaxed);
                     g_rbCopy.Publish(o);
                 }
-                if (HoldoutHere()) NPC::HIGHLIGHT(g_remoteBuddyCopySid, 1.0f, 1.0f, 1.0f, 0.66f);   // both buddies are defended (one pool)
+                if (HoldoutHere()) {                       // both buddies are defended (one pool): as strong as the game draws our own (0 in the zone, 0.66 outside)
+                    const float a = floatFromUint64(DC::Call<"get-float">(0x329CE4A245F15F87ull, kHoMgr));
+                    NPC::HIGHLIGHT(g_remoteBuddyCopySid, 1.0f, 1.0f, 1.0f, a > 0.0f ? (std::min)(a, 0.66f) : 0.0f);
+                }
                 if (((g_remoteBuddyFlags & coop::kBuddyFlagAiHidden) != 0) != g_rbHidden) {   // enemies here leave the copy alone
                     g_rbHidden = !g_rbHidden;                  // exactly while the partner's enemies leave the real companion alone
                     DC::Call<"npc-set-ignore">(g_remoteBuddyCopySid, g_rbHidden ? 1ull : 0ull);
@@ -6618,7 +6622,8 @@ namespace coop::enemies {
                 PublishFollowerPtrs();                     // immediately allow real native bullet/melee damage
                 PublishGuardedEnemies();
                 if (++g_authLogs <= 60 || g_authLogs % 50 == 0)
-                    TO1_LOG("[enemy-ai] %016llX runs on this PC now\n", static_cast<unsigned long long>(s.npc));
+                    TO1_LOG("[enemy-ai] %016llX runs on this PC now (wake %u: the host's alert %u, its own of our player %lld)\n", static_cast<unsigned long long>(s.npc),
+                        static_cast<unsigned>(wake), static_cast<unsigned>(f.hostAlert), static_cast<long long>(ownAware));
                 continue;
             }
             if (!wantClientOwn && wasClientOwn) {
